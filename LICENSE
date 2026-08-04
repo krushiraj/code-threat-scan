@@ -1,3 +1,21 @@
+This project is dual-licensed:
+
+  - CODE  (scanner, hooks, lab demos, scripts, data/ — everything except prose)
+          MIT License. Full text below.
+
+  - WRITING (the prose write-ups: blog/, recruiter-scam-casebook.md, and other
+          documentation/Markdown narrative)
+          Creative Commons Attribution 4.0 International (CC BY 4.0).
+          https://creativecommons.org/licenses/by/4.0/
+          You may share and adapt with attribution to Krushi Raj Tula.
+
+See LICENSE-CODE and LICENSE-WRITING for the respective full texts.
+
+Copyright (c) 2026 Krushi Raj Tula
+
+
+================================  MIT (code)  ================================
+
 MIT License
 
 Copyright (c) 2026 Krushi Raj Tula

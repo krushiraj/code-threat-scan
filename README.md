@@ -109,8 +109,12 @@ execution — which is exactly how one of the two worked.
 
 ## License
 
-MIT © Krushi Raj Tula. See `LICENSE`. The write-ups in `blog/` are free to reuse
-with attribution.
+Dual-licensed, © Krushi Raj Tula:
+
+- **Code** (scanner, hooks, lab, scripts, data) — **MIT** (`LICENSE-CODE`)
+- **Writing** (`blog/`, casebook, docs) — **CC BY 4.0** (`LICENSE-WRITING`)
+
+See `LICENSE` for the summary.
 
 ## Disclaimer
 
