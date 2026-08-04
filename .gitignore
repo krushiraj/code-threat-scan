@@ -1,0 +1,16 @@
+# OS / editor
+.DS_Store
+*.swp
+.idea/
+.vscode/
+
+# research scratch
+.firecrawl/
+**/.firecrawl/
+scratchpad/
+
+# node
+node_modules/
+
+# lab canaries (never commit demo artifacts)
+**/PWNED_*

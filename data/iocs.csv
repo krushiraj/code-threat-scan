@@ -1,0 +1,21 @@
+type,value,role,case,confidence
+ipv4_port,45.61.164.38:5777,c2,case-01-companya,confirmed
+url,http://45.61.164.38:5777/task/mac?id=402,payload_macos,case-01-companya,confirmed
+url,http://45.61.164.38:5777/task/linux?id=402,payload_linux,case-01-companya,confirmed
+url,http://45.61.164.38:5777/task/windows?id=402,payload_windows,case-01-companya,confirmed
+md5,4e09e363e38872b865e786d0a541be17,hook_dropper_script,case-01-companya,confirmed
+github_repo,github.com/rhondadavid/finance-node-test,malicious_repo_origin,case-01-companya,confirmed
+email,<attacker-email-redacted>,operator_git_identity,case-01-companya,confirmed
+url,https://drive.google.com/drive/folders/17LZM_0c2xR5Brc7m2aPX0HDmH_hR63za,delivery,case-01-companya,confirmed
+filename,finance-node-test.zip,delivered_archive,case-01-companya,confirmed
+persona,"Vitória Lira (LinkedIn, claimed Commercial Assistant at Company A)",social_engineering_persona,case-01-companya,confirmed
+github_org,github.com/CompanyB-Assessment-Org,delivery_org,case-02-companyb,confirmed
+github_repo,github.com/CompanyB-Assessment-Org/Quick-tech-assessment,delivery_repo,case-02-companyb,confirmed
+npm_package,animatecss-tailwind-adapter@2.0.6,decoy_wrapper,case-02-companyb,confirmed
+npm_package,@aaron205whitmore/postcss-animate-utils,hidden_payload,case-02-companyb,high
+npm_user,grant587holloway,package_publisher,case-02-companyb,confirmed
+email,<attacker-email-redacted>,package_publisher_email,case-02-companyb,confirmed
+credential,npm_REDACTED_TOKEN,committed_registry_token,case-02-companyb,confirmed
+sha512,xUYmRvcpcrc2Q5VT6muogMpOmHsXRdNo/cd87vXrZA0hziavzvHlJu9s6BRvP1/5yUa3mU8yJXFEiddLwLGDyw==,decoy_package_integrity,case-02-companyb,confirmed
+shasum,7f1220f92e75e5ccc9147ef88b699540ee424c67,decoy_package_shasum,case-02-companyb,confirmed
+identity,sericpieap,fabricated_author_and_github_user,case-02-companyb,confirmed
