@@ -13,9 +13,12 @@ import os, sys, unicodedata
 
 BIDI = {0x202A,0x202B,0x202C,0x202D,0x202E,0x2066,0x2067,0x2068,0x2069}
 ZW   = {0x200B,0x200C,0x200D,0x2060,0xFEFF}
-SKIP_DIRS = {'.git','node_modules','.venv','venv','dist','build','.next','vendor'}
-TEXT_EXT = {'.js','.ts','.jsx','.tsx','.py','.go','.rs','.rb','.php','.java',
-            '.c','.h','.cpp','.cs','.sh','.json','.md','.txt','.yml','.yaml',
+SKIP_DIRS = {'.git','node_modules','.venv','venv'}
+# Zero-width and non-Latin letters are routine in bundles and vendored libraries,
+# so these dirs only get the bidi check.
+OUTPUT_DIRS = {'dist','build','.next','vendor'}
+TEXT_EXT = {'.js','.mjs','.cjs','.ts','.mts','.cts','.jsx','.tsx','.py','.go','.rs','.rb','.php','.java',
+            '.c','.h','.cpp','.cs','.sh','.bash','.zsh','.ps1','.json','.md','.txt','.yml','.yaml',
             '.toml','.cfg','.ini','.html','.css','.vue','.svelte',''}
 
 def looks_texty(path):
@@ -25,6 +28,7 @@ def looks_texty(path):
 def main(root):
     for dirpath, dirs, files in os.walk(root):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+        in_output = bool(OUTPUT_DIRS.intersection(os.path.relpath(dirpath, root).split(os.sep)))
         for fn in files:
             p = os.path.join(dirpath, fn)
             if not looks_texty(p):
@@ -35,6 +39,8 @@ def main(root):
                         cps = {ord(c) for c in line}
                         if cps & BIDI:
                             print(f"CRITICAL\tTS-BIDI\t{p}:{lineno}\tbidirectional control character (Trojan Source, CVE-2021-42574)")
+                        if in_output:
+                            continue
                         if cps & ZW:
                             print(f"WARN\tTS-ZWSP\t{p}:{lineno}\tzero-width/invisible character")
                         # homoglyph heuristic: non-ASCII letters inside an

@@ -17,7 +17,18 @@ TARGET=$(cd "$TARGET" && pwd)
 shift || true
 EXTRA="$*"
 
+# The scanner's tools are baked into the image: installing them at run time
+# fails under --network none, and the Trojan Source check silently skips.
+# Bump the tag when the package list changes.
+IMAGE=repo-threat-scan-sandbox:1
+
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
+  if ! docker image inspect "$IMAGE" >/dev/null 2>&1; then
+    echo "[sandbox] building $IMAGE once (alpine 3.20 + jq, nodejs, python3, curl)"
+    printf 'FROM alpine:3.20\nRUN apk add --no-cache jq nodejs python3 curl\n' \
+      | docker build -q -t "$IMAGE" - >/dev/null \
+      || { echo "[sandbox] could not build $IMAGE (the build needs network access)"; exit 2; }
+  fi
   # --network none unless --deep (provenance needs the registry)
   NET="--network none"
   case "$EXTRA" in *--deep*) NET="" ;; esac
@@ -26,7 +37,7 @@ if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
     -v "$TARGET":/target:ro \
     -v "$HERE":/scanner:ro \
     --workdir /scanner \
-    alpine:3.20 sh -c 'apk add --no-cache jq nodejs python3 >/dev/null 2>&1; /scanner/scan.sh /target '"$EXTRA"
+    "$IMAGE" /scanner/scan.sh /target $EXTRA
 else
   echo "[sandbox] docker not available — running locally (scan is read-only and never"
   echo "          executes the target, so this is safe; for full isolation install docker)."

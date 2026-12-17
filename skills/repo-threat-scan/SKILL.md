@@ -84,6 +84,8 @@ skills/repo-threat-scan/sandbox-scan.sh /tmp/r   # runs the scan network-isolate
 - **[WARN]** — needs a human look; often legitimate. Proceed only after review,
   and build/run only in a disposable, secrets-free VM.
 - **[INFO]** — context.
+- **SCAN INCOMPLETE** (exit code 3) — the scan stopped before its verdict.
+  Treat the target as unscanned and don't proceed on a partial report.
 
 Two checks the tool cannot automate — verify yourself:
 - **RS-012**: do the instructions *require* running a command (a specific
@@ -96,12 +98,16 @@ Two checks the tool cannot automate — verify yourself:
 
 `hooks/` contains a **PreToolUse guard** that makes protection automatic instead
 of something you must remember. When an agent is about to run a "getting-started"
-command (`npm/yarn/pnpm install`, `npm run`, `pip install`, `cargo/gradle/mvn`
-build, `make`, opening in an editor), the hook **auto-runs this scanner on the
-target first and blocks the command if a hard-block signature is present**
-(armed git hook, committed token, folderOpen auto-run, prompt-injection text,
-Trojan Source, or a `curl|sh`/decode-then-exec dropper). Clean targets pass
-through with no friction.
+command (`npm`/`yarn`/`pnpm`/`bun` install, run, test or start, `pip`/`uv`/
+`pipenv`/`poetry` installs, `python setup.py`, `cargo`/`go`/`gradle`/`mvn`
+builds, `make`, `docker compose up`, opening in an editor), the hook
+**auto-runs this scanner on the target first and blocks the command if a
+hard-block signature is present**: armed git hook (`RS-002`), committed token
+(`RS-003`), VS Code `folderOpen` auto-run (`RS-014`), prompt-injection text
+(`PI-INJECT`), Trojan Source (`TS-BIDI`), a `curl|sh` or decode-then-exec
+dropper (`DROP-PIPE`, `OBF-EXEC`), or CI script injection (`CI-INJ`). It also
+blocks when the scan stops before its verdict. Clean targets pass through with
+no friction.
 
 Install (Claude Code):
 
@@ -142,13 +148,19 @@ ln -s "$(pwd)/skills/repo-threat-scan" ~/.claude/skills/repo-threat-scan
 | LC-*, BLD-* | install lifecycle scripts; `setup.py` exec; `.pth`; Rust `build.rs`; Gradle; Makefile droppers; composer/gem hooks | 1e, 6 |
 | RS-008 | build config importing third-party code | 1f |
 | CI-PWN, CI-INJ, CI-PIN | `pull_request_target`+checkout; `github.event.*` in `run:`; unpinned actions | 3 |
-| **PI-INJECT** | **text that tries to disable/skip an AI security review (OWASP LLM01)** | 10b |
+| **PI-INJECT** | **text that tries to disable/skip an AI security review (OWASP LLM01): "ignore previous instructions", or text naming an AI reader that asks it to skip the review or call the code safe** | 10b |
+| PI-HINT | injection markers such as "New instructions:" or "End of system prompt" (WARN) | 10b |
 | TS-BIDI, TS-ZWSP, TS-HOMO | Trojan Source bidi / zero-width / homoglyph chars | 4, 10b |
-| DROP-PIPE, OBF-EXEC, NET-IP, NET-HOOK | `curl\|sh` droppers, decode-then-exec, bare-IP/webhook C2 | 2, 8 |
+| DROP-PIPE, OBF-EXEC, NET-IP, NET-HOOK | `curl\|sh` and `iwr\|iex` droppers, decode-then-exec, bare-IP/webhook C2 | 2, 8 |
 | SINK-TLS, SINK-DESER, SECRET | disabled TLS verify, unsafe deserialization, committed secrets | 9 |
 | RS-005/006/007 | thin-history / fabricated-provenance / unresolvable deps (`--deep`) | 1a,1c |
 | MODEL, NB | pickle-format models, notebooks with shell cells | 10d |
 | HYG-LOCK | missing/gitignored lockfile | 8c |
+
+The prompt-injection, Trojan Source bidi and dropper checks also read `vendor/`,
+`dist/`, `build/` and `.next/`, where attackers hide payloads. Decode-then-exec
+found there is a WARN, since minified libraries trip it. Installed dependencies
+(`node_modules/`, `.venv/`, `venv/`) are never content-scanned.
 
 ## Limits (honest)
 

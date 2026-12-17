@@ -8,13 +8,16 @@ signatures.
 ## What it does
 
 `pretooluse-guard.sh` intercepts commands that start running unknown code —
-`git clone`, `npm/yarn/pnpm install`, `npm run`, `npx`, `pip install`, `cargo/go
-build`, `gradle`, `mvn`, `make`, `bundle/composer install`, opening in an editor
-(`code .`). Before the command runs, it:
+`git clone`, `npm` install/run/test/start, `npx`, any `yarn`/`pnpm`/`bun`
+command, `pip`/`uv`/`pipenv`/`poetry`/`pdm` installs, `python setup.py`,
+`cargo`/`go` build, run, test, check or generate, `gradle`, `mvn`/`mvnw`, `make`,
+`bundle`/`composer install`, `docker compose up`, `docker build`, opening in an
+editor (`code .`). Before the command runs, it:
 
 1. figures out the target directory (honors a leading `cd <dir> &&`),
 2. runs `../scan.sh` on it (fast, offline, read-only — never executes the code),
-3. **blocks** (exit 2) only if a HARD-BLOCK signature is present, else allows.
+3. **blocks** (exit 2) if a HARD-BLOCK signature is present, or if the scan
+   stopped before its verdict (a partial scan proves nothing), else allows.
 
 `git clone` is allowed (it can't be scanned before it exists and clone itself is
 low-risk) but prints a reminder; the real gate is on the install/build/run step,
@@ -28,7 +31,7 @@ through:
 ```
 RS-002    armed .git/hooks shipped in the tree
 RS-003    committed registry token (.npmrc/.yarnrc/...)
-RS-014    editor auto-run on open (VS Code folderOpen, devcontainer, .envrc)
+RS-014    VS Code task that auto-runs on folderOpen
 PI-INJECT prompt-injection text aimed at disabling an AI review (OWASP LLM01)
 TS-BIDI   Trojan Source bidirectional-control characters
 DROP-PIPE curl|sh style dropper
@@ -37,8 +40,9 @@ CI-INJ    untrusted input interpolated into a CI run: step
 ```
 
 Everything else `scan.sh` reports (build-config imports, provenance, hygiene,
-sinks) is surfaced when you run the scanner directly but does **not** block, to
-avoid false positives on legitimate projects.
+sinks, and the devcontainer / `.envrc` / workspace-settings auto-run checks
+RS-014b–e) is surfaced when you run the scanner directly but does **not** block,
+to avoid false positives on legitimate projects.
 
 ## Install (Claude Code)
 

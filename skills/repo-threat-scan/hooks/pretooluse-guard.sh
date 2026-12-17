@@ -5,7 +5,8 @@
 # and auto-runs scan.sh on the target FIRST. Blocks the command only if a
 # near-zero-false-positive HARD-BLOCK signature is present (armed git hook,
 # committed token, editor folderOpen auto-run, prompt-injection text, Trojan
-# Source, or a curl|sh / decode-then-exec dropper). Clean targets pass through.
+# Source, a curl|sh / decode-then-exec dropper, or CI script injection), or if
+# the scan stopped before its verdict. Clean targets pass through.
 #
 # Contract (works in any harness that can run a command before a tool call):
 #   stdin  : JSON with .tool_name and .tool_input.command (Claude Code PreToolUse)
@@ -38,7 +39,7 @@ case "$tool" in Bash|bash|shell|Shell|"") : ;; *) exit 0 ;; esac
 
 # ---- is this a "getting started on unknown code" command? ----
 trigger=$(printf '%s' "$cmd" | grep -iEo \
-  'git clone|npm (ci|i |install|run|exec)|npx |yarn( |$)|pnpm (i |install|dlx)|bun install|pip install|poetry install|cargo (build|run|test|install)|go (build|run|test|install)|gradle|mvn |make( |$)|bundle install|composer install|code (\.|/)|open ' \
+  'git clone|npm (ci|i|install|run|exec|start|test|t|rebuild)( |$)|npx |yarn( |$)|pnpm( |$)|pnpx |bun( |$)|bunx |pip3? install|python3? (-m pip install|setup\.py)|uv (sync|run|pip install|tool install)|pipenv (install|sync|run)|poetry (install|run)|pdm (install|sync|run)|cargo (build|run|test|install|check)|go (build|run|test|install|generate)|gradle|mvnw?( |$)|make( |$)|bundle (install|exec)|composer install|docker[ -]compose (up|run|build)|docker build|code (\.|/)|open ' \
   | head -1 || true)
 [ -n "$trigger" ] || exit 0
 
@@ -61,8 +62,22 @@ fi
 
 # ---- scan (fast, offline, read-only) ----
 [ -x "$SCAN" ] || exit 0
-out=$("$SCAN" "$target" 2>/dev/null || true)
-hits=$(printf '%s' "$out" | grep -aE "\[CRITICAL\].*($HARD_BLOCK)" || true)
+rc=0
+out=$("$SCAN" "$target" 2>/dev/null) || rc=$?
+
+# A scan that stopped early proves nothing, and the stages it skipped hold most
+# of the hard-block checks: fail closed.
+if [ "$rc" -gt 1 ] || ! printf '%s\n' "$out" | grep -q '^Result:'; then
+  {
+    echo "BLOCKED by repo-threat-scan: the scan of $target did not finish (exit $rc), so '$trigger' was not checked."
+    printf '%s\n' "$out" | tail -3 | sed 's/^/  /'
+    echo "Run '$SCAN $target' to see where it stops. Do not install/build/run this until a scan completes."
+  } >&2
+  exit 2
+fi
+
+# -A1 keeps the indented path line scan.sh prints under each finding.
+hits=$(printf '%s\n' "$out" | grep -aE -A1 "^\[CRITICAL\] +($HARD_BLOCK) " | grep -v '^--$' || true)
 
 if [ -n "$hits" ]; then
   {
